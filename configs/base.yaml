@@ -1,0 +1,45 @@
+# Base config. Experiment configs in experiments/ override fields here.
+
+model:
+  base: Qwen/Qwen2.5-0.5B-Instruct
+  dtype: bfloat16
+  load_in_4bit: false   # flip to true on a CUDA box to run QLoRA
+
+data:
+  train_path: data/train.jsonl
+  val_path: data/val.jsonl
+  max_seq_len: 1024
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+train:
+  output_dir: outputs/run
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  num_train_epochs: 2
+  learning_rate: 2.0e-4
+  warmup_ratio: 0.03
+  lr_scheduler_type: cosine
+  logging_steps: 10
+  save_steps: 200
+  eval_steps: 200
+  bf16: true
+  optim: adamw_torch
+  gradient_checkpointing: true
+  report_to: none       # set to "wandb" once you have an API key
+
+eval:
+  suite_name: basic_toolcall
+  n_examples: 50
+  seed: 7

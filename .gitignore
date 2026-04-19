@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# venv
+.venv/
+venv/
+env/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Data + models + reports (keep the tree, not the bytes)
+data/*.jsonl
+data/*.json
+!data/.gitkeep
+outputs/
+checkpoints/
+adapters/
+reports/
+wandb/
+runs/
+
+# Editor
+.vscode/
+.idea/
+.DS_Store
+
+# Env
+.env

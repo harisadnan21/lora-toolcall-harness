@@ -1,0 +1,18 @@
+# A small, hand-curated eval suite covering the main case types.
+# Loaded by `loraharness eval run --suite basic_toolcall`.
+#
+# This is intentionally small (~20 examples) and hand-written so regressions
+# are easy to read. The synthetic dataset is used for training; this suite is
+# our held-out smoke test.
+
+name: basic_toolcall
+description: |
+  A hand-curated mix of tool-call, refusal, chat, and clarify cases.
+  Every case type has at least 3 examples.
+seed: 7
+n_examples: 20
+weights:
+  call: 0.55
+  refuse: 0.15
+  chat: 0.15
+  clarify: 0.15
