@@ -1,0 +1,71 @@
+%% LoRA Fine-tune + Eval Harness — high-level architecture
+%% Two phases: TRAIN (left column) produces an adapter.
+%% EVAL (right column) scores a model (base OR base+adapter) and diffs them.
+
+flowchart TB
+
+subgraph DATA["1 DATA LAYER"]
+    direction TB
+    synth["synth.py<br/>generate 1k examples<br/>call / refuse / chat / clarify"]
+    schemas["schemas.py<br/>Tool, ToolCall, Example<br/>(Pydantic validation)"]
+    jsonl[("train.jsonl<br/>val.jsonl")]
+    load["load.py<br/>to chat-template + tools"]
+    synth -->|validates via| schemas
+    synth --> jsonl
+    jsonl --> load
+end
+
+subgraph TRAIN["2 TRAIN (Colab)"]
+    direction TB
+    base1["Qwen2.5-0.5B-Instruct<br/>FROZEN weights"]
+    lora["LoRA adapter<br/>~1% of params<br/>r=16, q/k/v/o + MLP"]
+    sft["train/sft.py<br/>TRL SFTTrainer<br/>2 epochs, ~10 min on T4"]
+    adapter[("adapters/<br/>qwen05b_toolcall/")]
+
+    base1 -.adds side matrices.-> lora
+    load --> sft
+    base1 --> sft
+    lora --> sft
+    sft --> adapter
+end
+
+subgraph INFER["3 INFER"]
+    direction TB
+    base2["Base model"]
+    loaded["Base + LoRA merged<br/>adapter.py"]
+    gen["generate()<br/>produces raw text"]
+    parse["parse.py<br/>5 formats handled<br/>tool_call / no_tool / error"]
+    base2 --> gen
+    adapter -.loaded as patch.-> loaded
+    loaded --> gen
+    gen --> parse
+end
+
+subgraph EVAL["4 EVAL HARNESS"]
+    direction TB
+    suite["suite YAML<br/>20 held-out cases"]
+    harness["harness.run_suite<br/>takes generate_fn<br/>(decoupled from model)"]
+    verifiers["7 Verifiers<br/>json_valid<br/>tool_choice<br/>required_args<br/>arg_values (F1)<br/>no_hallucinated<br/>refusal<br/>no_tool_expected"]
+    result[("result.json<br/>per-example + metrics")]
+
+    suite --> harness
+    parse --> harness
+    harness --> verifiers
+    verifiers --> result
+end
+
+subgraph REPORT["5 REPORT"]
+    direction TB
+    diff["report.py<br/>render_diff"]
+    md["diff.md<br/>base vs LoRA table<br/>regressions / new wins"]
+    diff --> md
+end
+
+result -->|run twice:<br/>base then adapter| diff
+
+classDef box fill:#f4f4f4,stroke:#888,stroke-width:1px;
+classDef store fill:#fff8dc,stroke:#b8860b;
+classDef model fill:#e0f0ff,stroke:#3465a4;
+class synth,schemas,load,sft,gen,parse,harness,verifiers,diff box;
+class jsonl,adapter,result,md store;
+class base1,base2,lora,loaded model;
